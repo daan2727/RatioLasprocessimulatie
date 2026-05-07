@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lasprocessimulatie</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --panel: #ffffff;
+      --text: #1d2433;
+      --muted: #647089;
+      --line: #d7dce6;
+      --accent: #3178ff;
+      --good-bg: rgba(23, 138, 70, 0.12);
+      --good-fg: #178a46;
+      --warn-bg: rgba(178, 122, 0, 0.14);
+      --warn-fg: #9c6900;
+      --bad-bg: rgba(193, 58, 43, 0.14);
+      --bad-fg: #b53528;
+      --idle-bg: rgba(49, 120, 255, 0.12);
+      --idle-fg: #3178ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 20px 10px 20px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 18px;
+    }
+
+    .panel, .sim-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(20, 32, 61, 0.06);
+    }
+
+    .panel {
+      padding: 16px 14px;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 10px;
+    }
+
+    p {
+      margin: 0 0 16px;
+      line-height: 1.45;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .select-box {
+      margin: 4px 0 18px 0;
+      padding: 12px 14px;
+      border: 1px solid #c9d1df;
+      border-radius: 14px;
+      background: #fbfcfe;
+    }
+
+    .select-title {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .select-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .select-btn {
+      border: 1px solid #c9d1df;
+      background: #fff;
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .select-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .control {
+      margin-bottom: 18px;
+    }
+
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .value {
+      color: var(--accent);
+      min-width: 120px;
+      text-align: right;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      display: block;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .ratio-box {
+      margin: 4px 0 18px 0;
+      padding: 12px 14px;
+      border: 1px solid #c9d1df;
+      border-radius: 14px;
+      background: #fbfcfe;
+    }
+
+    .ratio-title {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .ratio-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .ratio-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    button {
+      border: 1px solid #c9d1df;
+      background: #fff;
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .sim-card {
+      padding: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #eef5ff 0%, #f7fbff 50%, #f4f5f7 100%);
+    }
+
+    .watermark {
+      text-align: center;
+      font-size: 11px;
+      color: rgba(29, 36, 51, 0.25);
+      padding: 2px 0 12px 0;
+      user-select: none;
+      letter-spacing: 0.2px;
+    }
+
+    @media (max-width: 980px) {
+      .wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="panel">
+      <h1>Lasprocessimulatie</h1>
+      <p>
+        De las blijft stil staan. De nozzle beweegt over de naad.
+        Boven zie je de lange las, rechtsboven de doorsnede.
+      </p>
+
+      <div class="select-box">
+        <div class="select-title">Lasgrootte</div>
+        <div class="select-buttons">
+          <button class="select-btn" id="smallBtn">Klein</button>
+          <button class="select-btn active" id="normalBtn">Normaal</button>
+          <button class="select-btn" id="largeBtn">Groot</button>
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="travelSpeed">
+          <span>Nozzlesnelheid</span>
+          <span class="value" id="travelSpeedValue">80 mm/s</span>
+        </label>
+        <input id="travelSpeed" type="range" min="40" max="240" value="80" step="1" />
+      </div>
+
+      <div class="control">
+        <label for="materialSpeed">
+          <span>Materiaalsnelheid</span>
+          <span class="value" id="materialSpeedValue">160,00 mm/s</span>
+        </label>
+        <input id="materialSpeed" type="range" min="40" max="360" value="160" step="0.1" />
+      </div>
+
+      <div class="ratio-box">
+        <div class="ratio-title">Ratio</div>
+        <div class="ratio-value" id="ratioValue">2,00</div>
+        <div class="ratio-sub" id="ratioTargetText">Ideale ratio voor deze las: 2,00</div>
+      </div>
+
+      <div class="buttons">
+        <button id="toggleBtn">Pauze</button>
+        <button id="resetBtn">Reset</button>
+        <button id="idealBtn">Ideaal</button>
+      </div>
+    </aside>
+
+    <section class="sim-card">
+      <canvas id="simCanvas" width="920" height="560"></canvas>
+    </section>
+  </div>
+
+  <div class="watermark">Stage SPW 2026 Daan Jongsma</div>
+
+  <script>
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const travelSpeedInput = document.getElementById("travelSpeed");
+    const materialSpeedInput = document.getElementById("materialSpeed");
+    const travelSpeedValue = document.getElementById("travelSpeedValue");
+    const materialSpeedValue = document.getElementById("materialSpeedValue");
+    const ratioValue = document.getElementById("ratioValue");
+    const ratioTargetText = document.getElementById("ratioTargetText");
+
+    const smallBtn = document.getElementById("smallBtn");
+    const normalBtn = document.getElementById("normalBtn");
+    const largeBtn = document.getElementById("largeBtn");
+
+    const toggleBtn = document.getElementById("toggleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const idealBtn = document.getElementById("idealBtn");
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const seamStart = 90;
+    const seamEnd = 760;
+    const seamLength = seamEnd - seamStart;
+    const seamY = 360;
+
+    const profiles = {
+      small:  { label: "Klein",   idealRatio: 1.0, beadHeight: 12, grooveTop: 78, grooveDepth: 60 },
+      normal: { label: "Normaal", idealRatio: 2.0, beadHeight: 18, grooveTop: 100, grooveDepth: 78 },
+      large:  { label: "Groot",   idealRatio: 3.0, beadHeight: 24, grooveTop: 122, grooveDepth: 96 }
+    };
+
+    let currentProfileKey = "normal";
+    let running = true;
+    let lastTime = performance.now();
+    let beltStripeOffset = 0;
+
+    const nozzle = {
+      x: seamStart - 120,
+      y: seamY - 160,
+      started: false
+    };
+
+    function getProfile() {
+      return profiles[currentProfileKey];
+    }
+
+    function formatComma(value, digits = 2) {
+      return Number(value).toFixed(digits).replace(".", ",");
+    }
+
+    function getTravelSpeed() {
+      return Number(travelSpeedInput.value);
+    }
+
+    function getMaterialSpeed() {
+      return Number(materialSpeedInput.value);
+    }
+
+    function getRatio() {
+      return getMaterialSpeed() / getTravelSpeed();
+    }
+
+    function getTargetFill() {
+      return getRatio() / getProfile().idealRatio;
+    }
+
+    function getDisplayedFill() {
+      if (!nozzle.started) return 0;
+      return getTargetFill();
+    }
+
+    function classify(fillValue) {
+      if (fillValue < 0.99) return { label: "Ondervuld", cls: "warn" };
+      if (fillValue <= 1.01) return { label: "Correct gevuld", cls: "good" };
+      return { label: "Overvuld", cls: "bad" };
+    }
+
+    function getCurrentStatus() {
+      if (!nozzle.started) return { label: "Nog niet gestart", cls: "idle" };
+      return classify(getDisplayedFill());
+    }
+
+    function setProfile(key) {
+      currentProfileKey = key;
+      smallBtn.classList.toggle("active", key === "small");
+      normalBtn.classList.toggle("active", key === "normal");
+      largeBtn.classList.toggle("active", key === "large");
+      ratioTargetText.textContent = `Ideale ratio voor deze las: ${formatComma(getProfile().idealRatio, 2)}`;
+      resetPass();
+      updateReadouts();
+    }
+
+    function updateReadouts() {
+      travelSpeedValue.textContent = `${Math.round(getTravelSpeed())} mm/s`;
+      materialSpeedValue.textContent = `${formatComma(getMaterialSpeed(), 2)} mm/s`;
+      ratioValue.textContent = formatComma(getRatio(), 2);
+      ratioTargetText.textContent = `Ideale ratio voor deze las: ${formatComma(getProfile().idealRatio, 2)}`;
+    }
+
+    function resetPass() {
+      nozzle.x = seamStart - 120;
+      nozzle.started = false;
+    }
+
+    function getDepositProgress() {
+      if (nozzle.x <= seamStart) return 0;
+      if (nozzle.x >= seamEnd) return 1;
+      return (nozzle.x - seamStart) / seamLength;
+    }
+
+    function update(dt) {
+      nozzle.x += getTravelSpeed() * dt;
+
+      if (nozzle.x >= seamStart) nozzle.started = true;
+
+      if (nozzle.x > seamEnd + 120) {
+        resetPass();
+      }
+    }
+
+    function drawBackground() {
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.fillStyle = "#dce4ee";
+      ctx.fillRect(0, 430, W, 120);
+
+      ctx.fillStyle = "#eef3f9";
+      ctx.fillRect(0, 0, W, 430);
+    }
+
+    function drawMainView() {
+      const plateTop = seamY;
+      const leftPlateX = 70;
+      const rightPlateX = 850;
+      const plateHeight = 110;
+
+      ctx.fillStyle = "#c7ced9";
+      ctx.fillRect(leftPlateX, plateTop, rightPlateX - leftPlateX, plateHeight);
+
+      ctx.fillStyle = "#adb7c6";
+      ctx.fillRect(leftPlateX, plateTop, rightPlateX - leftPlateX, 16);
+
+      ctx.strokeStyle = "#8a95a8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(seamStart, seamY + 8);
+      ctx.lineTo(seamEnd, seamY + 8);
+      ctx.stroke();
+
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = "rgba(80, 90, 110, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(seamStart, seamY + 8);
+      ctx.lineTo(seamEnd, seamY + 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawDepositedBead();
+
+      drawNozzle();
+    }
+
+    function drawDepositedBead() {
+      const progress = getDepositProgress();
+      if (progress <= 0) return;
+
+      const profile = getProfile();
+      const fill = getDisplayedFill();
+      const depositEndX = seamStart + seamLength * progress;
+      const centerY = seamY + 8;
+
+      const baseHeight = profile.beadHeight;
+      const topHeight = Math.min(fill, 1) * baseHeight;
+      const overHeight = Math.max(0, fill - 1) * (baseHeight * 0.9);
+      const totalHeight = topHeight + overHeight;
+
+      ctx.fillStyle = "#f1c500";
+      ctx.beginPath();
+      ctx.moveTo(seamStart, centerY + 6);
+      ctx.lineTo(seamStart, centerY - 2);
+      ctx.quadraticCurveTo(
+        (seamStart + depositEndX) / 2,
+        centerY - totalHeight - 8,
+        depositEndX,
+        centerY - 3
+      );
+      ctx.lineTo(depositEndX, centerY + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(120, 98, 0, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(seamStart, centerY - 2);
+      ctx.quadraticCurveTo(
+        (seamStart + depositEndX) / 2,
+        centerY - totalHeight - 8,
+        depositEndX,
+        centerY - 3
+      );
+      ctx.stroke();
+
+      if (fill < 1) {
+        ctx.strokeStyle = "rgba(241, 197, 0, 0.65)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(seamStart, centerY + 1);
+        ctx.lineTo(depositEndX, centerY + 1);
+        ctx.stroke();
+      }
+    }
+
+    function drawNozzle() {
+      const x = nozzle.x;
+      const y = nozzle.y;
+
+      ctx.fillStyle = "#8a95a8";
+      ctx.fillRect(x - 12, y, 24, 112);
+      ctx.fillRect(x - 38, y + 112, 76, 18);
+      ctx.fillStyle = "#6f798a";
+      ctx.fillRect(x - 7, y + 130, 14, 48);
+
+      if (nozzle.x >= seamStart && nozzle.x <= seamEnd) {
+        ctx.strokeStyle = "rgba(241, 197, 0, 0.85)";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x, y + 178);
+        ctx.lineTo(x, seamY + 10);
+        ctx.stroke();
+      }
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    function drawStatusCard() {
+      const status = getCurrentStatus();
+      const fillValue = getDisplayedFill();
+      const styles = getComputedStyle(document.documentElement);
+
+      let bg = styles.getPropertyValue("--idle-bg").trim();
+      let fg = styles.getPropertyValue("--idle-fg").trim();
+
+      if (status.cls === "good") {
+        bg = styles.getPropertyValue("--good-bg").trim();
+        fg = styles.getPropertyValue("--good-fg").trim();
+      } else if (status.cls === "warn") {
+        bg = styles.getPropertyValue("--warn-bg").trim();
+        fg = styles.getPropertyValue("--warn-fg").trim();
+      } else if (status.cls === "bad") {
+        bg = styles.getPropertyValue("--bad-bg").trim();
+        fg = styles.getPropertyValue("--bad-fg").trim();
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.94)";
+      ctx.fillRect(18, 18, 280, 106);
+      ctx.strokeStyle = "#dde3ee";
+      ctx.strokeRect(18, 18, 280, 106);
+
+      ctx.fillStyle = "#59657a";
+      ctx.font = "15px Arial";
+      ctx.fillText("Huidige doorsnede", 34, 46);
+
+      ctx.fillStyle = bg;
+      roundRect(34, 56, 182, 34, 11, true, false);
+
+      ctx.fillStyle = fg;
+      ctx.font = "bold 18px Arial";
+      ctx.fillText(status.label, 48, 79);
+
+      ctx.fillStyle = "#59657a";
+      ctx.font = "15px Arial";
+      ctx.fillText(`Vulling: ${Math.round(fillValue * 100)}%`, 34, 106);
+    }
+
+    function drawCrossSectionPanel() {
+      const panelX = 585;
+      const panelY = 40;
+      const panelW = 300;
+      const panelH = 265;
+      const profile = getProfile();
+      const fill = getDisplayedFill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      roundRect(panelX, panelY, panelW, panelH, 16, true, false);
+      ctx.strokeStyle = "#dde3ee";
+      ctx.lineWidth = 2;
+      roundRect(panelX, panelY, panelW, panelH, 16, false, true);
+
+      ctx.fillStyle = "#59657a";
+      ctx.font = "15px Arial";
+      ctx.fillText("Doorsnede", panelX + 16, panelY + 28);
+
+      const cx = panelX + panelW / 2;
+      const topY = panelY + 95;
+      const surfaceY = panelY + 155;
+      const grooveTop = profile.grooveTop;
+      const grooveDepth = profile.grooveDepth;
+      const halfTop = grooveTop / 2;
+      const bottomY = surfaceY + grooveDepth;
+
+      // platen
+      ctx.fillStyle = "#b7bec9";
+
+      const plateBottomY = panelY + 210;
+
+      ctx.beginPath();
+      ctx.moveTo(panelX + 18, plateBottomY);
+      ctx.lineTo(panelX + 18, surfaceY);
+      ctx.lineTo(cx - halfTop, surfaceY);
+      ctx.lineTo(cx - 16, plateBottomY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(panelX + panelW - 18, plateBottomY);
+      ctx.lineTo(cx + 16, plateBottomY);
+      ctx.lineTo(cx + halfTop, surfaceY);
+      ctx.lineTo(panelX + panelW - 18, surfaceY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#7f8999";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(panelX + 18, surfaceY);
+      ctx.lineTo(cx - halfTop, surfaceY);
+      ctx.lineTo(cx - 16, bottomY);
+      ctx.lineTo(cx + 16, bottomY);
+      ctx.lineTo(cx + halfTop, surfaceY);
+      ctx.lineTo(panelX + panelW - 18, surfaceY);
+      ctx.stroke();
+
+      drawCrossSectionFill(cx, surfaceY, bottomY, halfTop, fill);
+
+      ctx.fillStyle = "#59657a";
+      ctx.font = "13px Arial";
+      ctx.fillText("Langsnaad boven, vulling in doorsnede rechts", panelX + 16, panelY + panelH - 16);
+    }
+
+    function drawCrossSectionFill(cx, surfaceY, bottomY, halfTop, fill) {
+      ctx.fillStyle = "#f1d100";
+      ctx.strokeStyle = "rgba(120, 98, 0, 0.55)";
+      ctx.lineWidth = 2;
+
+      const depth = bottomY - surfaceY;
+
+      if (fill <= 0) return;
+
+      if (fill < 1) {
+        const t = fill;
+        const topFillY = bottomY - depth * t;
+        const halfWidth = 16 + (halfTop - 16) * t;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, bottomY);
+        ctx.lineTo(cx + 16, bottomY);
+        ctx.lineTo(cx + halfWidth, topFillY);
+        ctx.quadraticCurveTo(cx, topFillY + 10, cx - halfWidth, topFillY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        return;
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, bottomY);
+      ctx.lineTo(cx + 16, bottomY);
+      ctx.lineTo(cx + halfTop, surfaceY);
+      ctx.lineTo(cx - halfTop, surfaceY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const over = fill - 1;
+      const capHeight = 12 + over * 34;
+      const capWidth = halfTop + 12 + over * 24;
+
+      ctx.beginPath();
+      ctx.moveTo(cx - halfTop, surfaceY);
+      ctx.quadraticCurveTo(cx - capWidth * 0.55, surfaceY - capHeight, cx, surfaceY - capHeight + 2);
+      ctx.quadraticCurveTo(cx + capWidth * 0.55, surfaceY - capHeight, cx + halfTop, surfaceY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (over > 0.08) {
+        const blobR = 10 + over * 10;
+
+        ctx.beginPath();
+        ctx.arc(cx - capWidth * 0.72, surfaceY - capHeight * 0.65, blobR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx + capWidth * 0.78, surfaceY - capHeight * 0.48, blobR * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function drawLabels() {
+      ctx.fillStyle = "#59657a";
+      ctx.font = "14px Arial";
+      ctx.fillText("Lange lasnaad", seamStart, seamY - 22);
+    }
+
+    function draw() {
+      drawBackground();
+      drawMainView();
+      drawStatusCard();
+      drawCrossSectionPanel();
+      drawLabels();
+    }
+
+    function frame(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.035);
+      lastTime = now;
+
+      if (running) update(dt);
+
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    travelSpeedInput.addEventListener("input", updateReadouts);
+    materialSpeedInput.addEventListener("input", updateReadouts);
+
+    smallBtn.addEventListener("click", () => setProfile("small"));
+    normalBtn.addEventListener("click", () => setProfile("normal"));
+    largeBtn.addEventListener("click", () => setProfile("large"));
+
+    toggleBtn.addEventListener("click", () => {
+      running = !running;
+      toggleBtn.textContent = running ? "Pauze" : "Start";
+    });
+
+    resetBtn.addEventListener("click", () => {
+      resetPass();
+    });
+
+    idealBtn.addEventListener("click", () => {
+      const travel = 80;
+      const ratio = getProfile().idealRatio;
+      travelSpeedInput.value = String(travel);
+      materialSpeedInput.value = String(travel * ratio);
+      updateReadouts();
+    });
+
+    setProfile("normal");
+    updateReadouts();
+    resetPass();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
